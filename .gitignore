@@ -1,0 +1,30 @@
+.venv/
+.spark_tmp/
+.agents/
+__pycache__/
+*/__pycache__/
+*.pyc
+
+# Raw and generated large data
+Data/
+warehouse/
+output/models/
+output/**/*.parquet
+output/**/*.crc
+
+# Keep small result metrics
+!output/
+!output/metrics/
+!output/metrics/*.csv
+
+# Local Hadoop helpers and generated Spark temp files
+tools/
+
+# Office lock files
+~$*
+
+# Keep final presentation only
+*.pptx
+!*_presentation.pptx
+*.backup_original.pdf
+*_updated.pptx

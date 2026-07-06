@@ -173,90 +173,9 @@ def replace_text_in_frame(text_frame, replacements):
 
 
 def apply_presentation_language(prs):
-    replacements = [
-        ("Pipeline thực nghiệm: PySpark local", "Thực nghiệm xử lý dữ liệu bằng PySpark"),
-        ("pipeline", "quy trình xử lý"),
-        ("Pipeline", "Quy trình xử lý"),
-        ("Gold ML: provider-service group", "Dữ liệu huấn luyện theo nhóm dịch vụ"),
-        ("Random Forest no-leak", "Random Forest không dùng biến chi phí trực tiếp"),
-        ("Phương pháp nghiên cứu và mô hình nghiên cứu", "Phương pháp và mô hình nghiên cứu"),
-        ("Gold Layer", "tầng dữ liệu tổng hợp"),
-        ("Gold ML", "bộ dữ liệu huấn luyện"),
-        ("Gold dashboard", "dữ liệu dashboard"),
-        ("provider-service group", "nhóm dịch vụ y tế"),
-        ("provider-service", "nhóm dịch vụ"),
-        ("Fact table", "Bảng dữ liệu chính"),
-        ("fact table", "bảng dữ liệu chính"),
-        ("Context dimension", "Dữ liệu bổ trợ"),
-        ("context dimensions", "dữ liệu bổ trợ"),
-        ("Context", "Bối cảnh"),
-        ("target", "biến cần dự báo"),
-        ("Target", "Biến cần dự báo"),
-        ("feature set", "nhóm biến đầu vào"),
-        ("Feature Engineering", "Chuẩn bị biến đầu vào"),
-        ("feature", "biến đầu vào"),
-        ("Feature", "Biến đầu vào"),
-        ("baseline", "mốc so sánh"),
-        ("Baseline", "Mốc so sánh"),
-        ("Regression", "Dự báo chi phí"),
-        ("regression", "dự báo chi phí"),
-        ("Classification", "Phân loại nhóm chi phí cao"),
-        ("classification", "phân loại nhóm chi phí cao"),
-        ("high-cost", "chi phí cao"),
-        ("High-Cost", "Nhóm chi phí cao"),
-        ("no-leak", "không dùng biến chi phí trực tiếp"),
-        ("No-leak", "Không dùng biến chi phí trực tiếp"),
-        ("leakage", "rò rỉ dữ liệu"),
-        ("Spark MLlib", "học máy bằng Spark"),
-        ("Low-Cost", "Nhóm chi phí thấp"),
-        ("Prevalence", "Tỷ lệ bệnh mãn tính"),
-        ("Readmission", "Tái nhập viện"),
-        ("ER visits", "Lượt cấp cứu"),
-        ("Rating", "Điểm bệnh viện"),
-        ("StringIndexer, OneHotEncoder, VectorAssembler, StandardScaler", "mã hóa biến phân loại, ghép biến và chuẩn hóa dữ liệu"),
-        ("Imputer", "bù giá trị thiếu"),
-        ("weighted_avg_standardized_payment", "chi phí Medicare chuẩn hóa trung bình có trọng số"),
-        ("state + provider_type + place_service + hcpcs_bucket", "khu vực + loại nhà cung cấp + nơi cung cấp dịch vụ + nhóm mã dịch vụ"),
-        ("State + All Age + All Demo", "cấp bang/khu vực với toàn bộ nhóm tuổi và toàn bộ nhóm dân số"),
-        ("NPI-HCPCS", "nhà cung cấp - mã dịch vụ"),
-        ("HCPCS", "mã dịch vụ"),
-        ("provider_type", "loại nhà cung cấp"),
-        ("place_service", "nơi cung cấp dịch vụ"),
-        ("hcpcs_bucket", "nhóm mã dịch vụ"),
-        ("dashboard", "bảng theo dõi"),
-        ("Dashboard", "Bảng theo dõi"),
-        ("batch", "theo lô"),
-        ("local", "trên máy cá nhân"),
-        ("Gold", "tổng hợp"),
-        ("Silver", "làm sạch"),
-        ("Bronze", "dữ liệu gốc"),
-        ("Data Sources", "Nguồn dữ liệu"),
-        ("Data Storage", "Lưu trữ dữ liệu"),
-        ("Processing", "Quy trình xử lý"),
-        ("Deployment", "Triển khai kết quả"),
-        ("Analytics", "Phân tích"),
-        ("Diagnostic Analytics", "Phân tích nguyên nhân"),
-        ("Descriptive Analytics", "Thống kê mô tả"),
-        ("Machine Learning", "Mô hình học máy"),
-        ("Diagnostic Phân tích", "Phân tích nguyên nhân"),
-        ("Spark học máylib", "Spark MLlib"),
-        ("service/provider mix", "cơ cấu dịch vụ và nhà cung cấp"),
-        ("biến cần dự báo cost", "mức chi phí cần dự báo"),
-        ("context cấp bang", "bối cảnh cấp bang/khu vực"),
-        ("tuning threshold", "điều chỉnh ngưỡng phân loại"),
-        ("cross-validation/repeated split", "kiểm định lặp lại trên nhiều lần chia dữ liệu"),
-        ("mean và std", "giá trị trung bình và độ dao động"),
-        ("case-mix, socioeconomic và regional price index", "mức độ phức tạp ca bệnh, kinh tế - xã hội và chỉ số giá theo vùng"),
-    ]
-
-    for slide in prs.slides:
-        for shape in slide.shapes:
-            if getattr(shape, "has_text_frame", False):
-                replace_text_in_frame(shape.text_frame, replacements)
-            if getattr(shape, "has_table", False):
-                for row in shape.table.rows:
-                    for cell in row.cells:
-                        replace_text_in_frame(cell.text_frame, replacements)
+    # Text is authored directly in presentation style. Keep technical keywords
+    # such as feature, baseline, pipeline, regression, classification unchanged.
+    return
 
 
 def research_model_slide(prs, number):
@@ -266,9 +185,9 @@ def research_model_slide(prs, number):
     boxes = [
         ("Nguồn dữ liệu", "Provider\nDisease\nHospital", 0.6, 1.35),
         ("Dữ liệu gốc", "CSV thô\nbảo toàn dữ liệu ban đầu", 2.85, 1.35),
-        ("Dữ liệu sạch", "Chuẩn hóa khu vực\nchuyển đổi kiểu số", 5.1, 1.35),
-        ("Dữ liệu tổng hợp", "Bảng theo dõi cấp khu vực\nDữ liệu huấn luyện", 7.35, 1.35),
-        ("Phân tích & dự báo", "Thống kê mô tả\nPhân tích nguyên nhân\nRandom Forest", 9.6, 1.35),
+        ("Dữ liệu sạch", "Chuẩn hóa state\nkiểm soát missing", 5.1, 1.35),
+        ("Gold datasets", "Dashboard dataset\nML dataset", 7.35, 1.35),
+        ("Phân tích & dự báo", "Analytics\nRegression\nClassification", 9.6, 1.35),
     ]
 
     for title, body, x, y in boxes:
@@ -287,11 +206,11 @@ def research_model_slide(prs, number):
     add_textbox(slide, 0.75, 3.25, 12.0, 0.3, "Thiết kế nghiên cứu", 17, True, DARK)
     add_table(slide, [
         ["Thành phần", "Cách thực hiện trong bài"],
-        ["Đơn vị phân tích bảng theo dõi", "Bang/khu vực để giám sát chi phí, bệnh mãn tính và chất lượng bệnh viện."],
-        ["Đơn vị phân tích dự báo", "Khu vực + loại nhà cung cấp + nơi cung cấp dịch vụ + nhóm mã dịch vụ để tăng số quan sát."],
-        ["Biến cần dự báo chi phí", "Chi phí Medicare chuẩn hóa trung bình có trọng số theo số lượt dịch vụ."],
-        ["Biến phân loại chi phí cao", "Nhóm có chi phí nằm trong 25% cao nhất của tập huấn luyện."],
-        ["Đánh giá", "So sánh Random Forest với mốc so sánh đơn giản bằng RMSE, MAE, R², Accuracy, F1, AUC."],
+        ["Dashboard view", "Theo dõi ở cấp state/khu vực để thấy bức tranh chi phí, bệnh mãn tính và chất lượng bệnh viện."],
+        ["ML view", "Huấn luyện ở cấp state + provider_type + place_service + hcpcs_bucket để tăng số quan sát và giảm overfitting do gom về 50 bang."],
+        ["Regression target", "Dự báo weighted_avg_standardized_payment, tức chi phí Medicare chuẩn hóa trung bình có trọng số theo số lượt dịch vụ."],
+        ["Classification target", "Gắn label high-cost cho các dòng nằm trong top 25% chi phí của train set."],
+        ["Evaluation", "So sánh Random Forest với baseline bằng RMSE, MAE, R², Accuracy, F1 và AUC."],
     ], 0.75, 3.65, 11.85, 0.38)
 
     add_footer(slide, number)
@@ -314,19 +233,19 @@ def main():
 
     content_slide(prs, 3, "Bối cảnh - vấn đề nghiên cứu - bài toán đặt ra", "Phần 1 · Giới thiệu", table=[
         ["Nội dung", "Trình bày trong nghiên cứu"],
-        ["Bối cảnh", "Chi phí chăm sóc sức khỏe Hoa Kỳ, đặc biệt Medicare, tạo áp lực lớn lên ngân sách công và hệ thống quản lý y tế."],
-        ["Vấn đề nghiên cứu", "Dữ liệu provider phản ánh chi phí và sử dụng dịch vụ nhưng chưa đủ để giải thích bối cảnh bệnh mãn tính và chất lượng bệnh viện."],
-        ["Khoảng trống dữ liệu", "Ba nguồn CMS/CDC khác nhau về schema, mã địa lý, mức chi tiết và tỷ lệ missing nên chưa thể phân tích trực tiếp."],
-        ["Bài toán đặt ra", "Làm thế nào xây dựng nền tảng Big Data tích hợp đa nguồn để phân tích và dự báo chi phí Medicare Hoa Kỳ?"],
+        ["Bối cảnh", "Medicare là chương trình chi trả y tế lớn của Hoa Kỳ. Khi chi phí dịch vụ tăng, cơ quan quản lý cần nhìn được nơi nào chi phí cao, nhóm dịch vụ nào tạo áp lực và yếu tố bối cảnh nào đi kèm."],
+        ["Vấn đề nghiên cứu", "Nếu chỉ nhìn provider data, bài toán dễ dừng ở mô tả chi phí. Nghiên cứu cần kết hợp thêm disease context và hospital context để diễn giải kết quả tốt hơn."],
+        ["Khoảng trống dữ liệu", "Ba nguồn CMS/CDC khác nhau về schema, state code, mức chi tiết và missing value. Nếu join trực tiếp hoặc gom về 50 bang cho ML, dữ liệu dễ bị mất thông tin và gây overfitting."],
+        ["Bài toán đặt ra", "Xây dựng một pipeline Big Data bằng PySpark để tích hợp đa nguồn, tạo dashboard dataset và tạo ML dataset phục vụ dự báo chi phí Medicare."],
     ])
 
     content_slide(prs, 4, "Mục tiêu - câu hỏi - phạm vi nghiên cứu", "Phần 1 · Giới thiệu", table=[
         ["Thành phần", "Nội dung"],
-        ["Mục tiêu nghiên cứu", "Tích hợp Medicare Provider, Chronic Disease Indicators và Hospital General Information; xây dựng Gold Layer cho dashboard và Gold ML cho dự báo chi phí."],
+        ["Mục tiêu nghiên cứu", "Tích hợp Medicare Provider, Chronic Disease Indicators và Hospital General Information thành pipeline Medallion có thể chạy lại trên máy cá nhân."],
         ["Câu hỏi nghiên cứu 1", "Làm thế nào chuẩn hóa và tích hợp dữ liệu y tế đa nguồn có schema và mức chi tiết khác nhau?"],
         ["Câu hỏi nghiên cứu 2", "Những yếu tố sử dụng dịch vụ, provider, bệnh mãn tính và chất lượng bệnh viện liên quan thế nào đến chi phí Medicare?"],
-        ["Câu hỏi nghiên cứu 3", "Mô hình học máy trên dữ liệu tích hợp có hỗ trợ dự báo chi phí và nhận diện nhóm high-cost hay không?"],
-        ["Phạm vi nghiên cứu", "Dữ liệu CMS/CDC công khai; xử lý batch bằng PySpark local; dashboard cấp bang/khu vực; ML cấp provider-service group."],
+        ["Câu hỏi nghiên cứu 3", "Random Forest regression và classification có vượt baseline khi dự báo chi phí và nhận diện nhóm high-cost hay không?"],
+        ["Phạm vi nghiên cứu", "Dữ liệu CMS/CDC công khai; xử lý batch bằng PySpark local; dashboard ở cấp state/khu vực; ML ở cấp provider-service group, không dùng feature gây data leakage."],
     ])
 
     content_slide(prs, 5, "Định nghĩa Big Data trong y tế", "Phần 2 · Cơ sở lý thuyết", bullets=[
@@ -409,12 +328,13 @@ def main():
         ["Gold ML", "Parquet", "warehouse/gold/provider_service_cost_ml", "Dữ liệu huấn luyện cấp provider-service group"],
     ])
 
-    content_slide(prs, 14, "Processing", "Phần 4 · Triển khai thực hiện", bullets=[
+    content_slide(prs, 14, "Processing pipeline", "Phần 4 · Triển khai thực hiện", bullets=[
         "Provider được xử lý như fact table ở cấp NPI-HCPCS, sau đó aggregate theo state + provider_type + place_service + hcpcs_bucket.",
-        "Disease được lọc ở cohort tổng quát: State + All Age + All Demo, rồi aggregate theo state.",
+        "Disease được lọc ở cohort tổng quát: State + All Age + All Demo, rồi aggregate theo state để tránh nhân bản dòng khi join.",
         "Hospital được aggregate theo state: số bệnh viện, rating trung bình, emergency service ratio và các nhóm measure count.",
-        "Gold ML join provider-service với disease/hospital context theo state; missing được xử lý bằng median imputation trong ML pipeline.",
-        "Các biến chi phí Medicare trực tiếp/proxy không được đưa vào feature của mô hình dự báo.",
+        "Gold ML join provider-service với disease/hospital context theo state; missing value được xử lý bằng median imputation trong ML pipeline.",
+        "Feature có nguy cơ data leakage, ví dụ các cột chi phí Medicare trực tiếp hoặc proxy quá gần target, không được đưa vào model.",
+        "Cách thiết kế này giữ được thông tin dịch vụ/provider thay vì ép toàn bộ dữ liệu về 50 bang.",
     ])
 
     content_slide(prs, 15, "Descriptive Analytics - thống kê chi phí", "Phần 4 · Triển khai thực hiện", chart={
@@ -454,36 +374,36 @@ def main():
         ["Nhóm chi phí cao", "59,204", "296.01", "14.59%", "22.23%", "1507.91", "3.20"],
     ], callout="Khác biệt chi phí chủ yếu đến từ cơ cấu dịch vụ và nhà cung cấp, không chỉ từ bối cảnh cấp bang/khu vực.")
 
-    content_slide(prs, 20, "Mô hình học máy", "Phần 4 · Triển khai thực hiện", two_cols=[
-        {"title": "Chuẩn bị biến đầu vào", "bullets": [
-            "Nhóm sử dụng dịch vụ: số nhà cung cấp, số dòng dịch vụ, tổng số lượt dịch vụ và số dịch vụ trên mỗi nhà cung cấp.",
-            "Nhóm bối cảnh y tế: tỷ lệ bệnh mãn tính, tái nhập viện, cấp cứu, điểm bệnh viện và tỷ lệ có cấp cứu.",
-            "Nhóm phân loại: loại nhà cung cấp, nơi cung cấp dịch vụ và nhóm mã dịch vụ.",
-            "Các giá trị thiếu được bù bằng trung vị; biến phân loại được mã hóa để đưa vào mô hình.",
+    content_slide(prs, 20, "Machine Learning model", "Phần 4 · Triển khai thực hiện", two_cols=[
+        {"title": "Feature design", "bullets": [
+            "Service features: số provider, số dòng dịch vụ, tổng lượt dịch vụ và số dịch vụ trung bình trên mỗi provider.",
+            "State healthcare context: prevalence, readmission, ER visits, hospital rating và emergency service ratio.",
+            "Categorical features: provider_type, place_service và hcpcs_bucket để giữ đặc điểm loại dịch vụ.",
+            "Missing value được xử lý bằng median imputation; categorical features được index/encode trong Spark ML pipeline.",
         ]},
-        {"title": "Thiết kế mô hình", "bullets": [
-            "Bài toán dự báo: ước lượng chi phí Medicare chuẩn hóa trung bình có trọng số.",
-            "Bài toán phân loại: nhận diện nhóm có chi phí nằm trong 25% cao nhất của tập huấn luyện.",
-            "Ngưỡng xác suất nhận diện nhóm chi phí cao được điều chỉnh xuống 0.30 để mô hình bắt được các ca chi phí cao tốt hơn.",
-            "Dữ liệu được chia thành 183,584 dòng huấn luyện và 45,891 dòng kiểm tra.",
-            "Mô hình chính là Random Forest; mốc so sánh là cách dự báo đơn giản bằng trung bình hoặc nhóm phổ biến nhất.",
+        {"title": "Model setup", "bullets": [
+            "Regression: dự báo weighted_avg_standardized_payment cho từng provider-service group.",
+            "Classification: nhận diện nhóm high-cost, tức nhóm nằm trong top 25% chi phí của train set.",
+            "Probability threshold được đặt ở 0.30 thay vì mặc định 0.50 để model bắt được nhóm high-cost tốt hơn.",
+            "Train/test split: 183,584 dòng train và 45,891 dòng test; baseline dùng mean hoặc majority class.",
+            "Random Forest được dùng cho cả regression và classification để so sánh trực tiếp với baseline.",
         ]},
     ])
 
-    content_slide(prs, 21, "Đánh giá mô hình học máy", "Phần 4 · Triển khai thực hiện", table=[
+    content_slide(prs, 21, "Model evaluation", "Phần 4 · Triển khai thực hiện", table=[
         ["Bài toán", "Model", "RMSE / Accuracy", "MAE / F1", "R² / AUC"],
         ["Regression", "Baseline mean", "367.35", "102.09", "~0.00"],
         ["Regression", "Random Forest", "270.15", "83.00", "0.459"],
         ["Classification", "Baseline majority", "0.741", "0.631", "N/A"],
         ["Classification", "Random Forest", "0.844", "0.822", "0.817"],
-    ], callout="Khi hạ ngưỡng xác suất xuống 0.30, Random Forest vượt mốc so sánh ở cả Accuracy và F1; AUC đạt 0.817.")
+    ], callout="Sau threshold tuning ở 0.30, Random Forest vượt baseline rõ rệt: Accuracy tăng từ 0.741 lên 0.844, F1 tăng từ 0.631 lên 0.822 và AUC đạt 0.817.")
 
-    content_slide(prs, 22, "Đóng góp của các nhóm biến", "Phần 4 · Triển khai thực hiện", chart={
-        "title": "Tỷ trọng đóng góp vào mô hình Random Forest",
-        "categories": ["Nhóm phân loại", "Nhóm dịch vụ", "Bối cảnh y tế bang"],
+    content_slide(prs, 22, "Feature Importance", "Phần 4 · Triển khai thực hiện", chart={
+        "title": "Feature Importance theo nhóm feature",
+        "categories": ["Categorical features", "Service features", "State healthcare context"],
         "values": [93.11, 6.02, 0.87],
         "series_name": "Importance (%)",
-    }, callout="Nhóm phân loại dịch vụ/nhà cung cấp là tín hiệu lớn nhất; dữ liệu bối cảnh y tế bang bổ sung vai trò giải thích và theo dõi trên dashboard.")
+    }, callout="Categorical features đóng góp lớn nhất vào R² = 0.459. Service features bổ sung tín hiệu về quy mô sử dụng, còn state healthcare context giúp giải thích và theo dõi trên dashboard.")
 
     content_slide(prs, 23, "Triển khai kết quả - bảng theo dõi", "Phần 4 · Triển khai thực hiện", bullets=[
         "Bảng theo dõi sử dụng dữ liệu tổng hợp cấp bang/khu vực để giám sát chi phí, bệnh mãn tính, chất lượng bệnh viện và nhóm chi phí cao.",
@@ -495,18 +415,18 @@ def main():
 
     content_slide(prs, 24, "Tổng hợp kết quả & hướng phát triển", "Phần 5 · Kết quả & hướng phát triển", two_cols=[
         {"title": "Tổng hợp kết quả", "bullets": [
-            "Xây dựng quy trình PySpark trên máy cá nhân để xử lý dữ liệu Medicare Provider 3.25GB.",
-            "Tích hợp 3 nguồn CMS/CDC thành dữ liệu đã làm sạch và dữ liệu tổng hợp phục vụ phân tích.",
-            "Tạo bộ dữ liệu huấn luyện 229,475 dòng và dữ liệu bảng theo dõi 56 dòng.",
-            "Random Forest regression đạt R² = 0.459, RMSE = 270.15.",
-            "Random Forest classification đạt AUC = 0.817.",
+            "Pipeline PySpark xử lý được provider.csv 3.25GB trên máy cá nhân và tạo lại toàn bộ Bronze - Silver - Gold datasets.",
+            "Ba nguồn CMS/CDC được tích hợp thành dashboard dataset 56 dòng và ML dataset 229,475 dòng.",
+            "Regression: Random Forest đạt R² = 0.459, RMSE = 270.15, tốt hơn baseline mean.",
+            "Classification: sau threshold tuning 0.30, Random Forest đạt Accuracy = 0.844, F1 = 0.822 và AUC = 0.817.",
+            "Kết quả cho thấy thiết kế feature ở cấp provider-service group hợp lý hơn so với chỉ gom dữ liệu về 50 bang.",
         ]},
         {"title": "Hướng phát triển", "bullets": [
-            "Kiểm định mô hình qua nhiều lần chia dữ liệu để kết quả ổn định hơn.",
-            "Điều chỉnh ngưỡng nhận diện nhóm chi phí cao theo mục tiêu quản trị.",
-            "Kiểm tra khả năng dự báo khi tách theo khu vực hoặc nhóm mã dịch vụ.",
+            "Kiểm định model qua nhiều lần split dữ liệu để đánh giá độ ổn định của kết quả.",
+            "Điều chỉnh probability threshold theo mục tiêu quản trị: ưu tiên bắt nhiều ca high-cost hoặc ưu tiên giảm cảnh báo sai.",
+            "Kiểm tra model riêng cho từng khu vực hoặc từng nhóm HCPCS để hiểu sâu hơn khác biệt dịch vụ.",
             "Bổ sung dữ liệu về độ phức tạp ca bệnh, kinh tế - xã hội và giá theo vùng.",
-            "Triển khai quy trình PySpark lên AWS EMR hoặc Databricks để xử lý dữ liệu Medicare nhiều năm ở quy mô hàng trăm GB/TB mà không cần viết lại logic.",
+            "Pipeline PySpark theo mô hình Medallion sẵn sàng deploy lên AWS EMR/Databricks để xử lý Medicare nhiều năm ở quy mô hàng trăm GB/TB mà không cần viết lại logic.",
         ]},
     ])
 

@@ -19,7 +19,11 @@ from config import (
     TRAIN_RATIO,
 )
 
-CLASSIFICATION_PROBABILITY_THRESHOLD = 0.30
+CLASSIFICATION_THRESHOLD_CANDIDATES = [0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90]
+RF_NUM_TREES = 30
+RF_MAX_DEPTH = 5
+RF_MAX_BINS = 64
+RF_MIN_INSTANCES_PER_NODE = 5
 positive_probability = udf(lambda probability: float(probability[1]), DoubleType())
 
 SERVICE_NUMERIC_FEATURES = {
@@ -124,9 +128,10 @@ def train_regression(train_df, test_df):
             featuresCol="features",
             labelCol=TARGET_COL,
             predictionCol="prediction",
-            numTrees=30,
-            maxDepth=5,
-            minInstancesPerNode=5,
+            numTrees=RF_NUM_TREES,
+            maxDepth=RF_MAX_DEPTH,
+            maxBins=RF_MAX_BINS,
+            minInstancesPerNode=RF_MIN_INSTANCES_PER_NODE,
             seed=RANDOM_SEED,
         ),
     }
@@ -200,6 +205,20 @@ def train_classification(train_df, test_df):
     train_clf = train_df.withColumn("label", when(col(TARGET_COL) >= lit(threshold), 1.0).otherwise(0.0))
     test_clf = test_df.withColumn("label", when(col(TARGET_COL) >= lit(threshold), 1.0).otherwise(0.0))
 
+    label_counts = {float(row["label"]): int(row["count"]) for row in train_clf.groupBy("label").count().collect()}
+    n_train = sum(label_counts.values())
+    n_classes = len(label_counts) or 1
+    class_weights = {
+        label: (n_train / (n_classes * count)) if count else 0.0
+        for label, count in label_counts.items()
+    }
+    train_clf = train_clf.withColumn(
+        "class_weight",
+        when(col("label") == lit(1.0), lit(float(class_weights.get(1.0, 1.0))))
+        .otherwise(lit(float(class_weights.get(0.0, 1.0)))),
+    )
+    fit_clf, validation_clf = train_clf.randomSplit([0.8, 0.2], seed=RANDOM_SEED)
+
     auc_eval = BinaryClassificationEvaluator(labelCol="label", rawPredictionCol="rawPrediction", metricName="areaUnderROC")
     acc_eval = MulticlassClassificationEvaluator(labelCol="label", predictionCol="prediction_adjusted", metricName="accuracy")
     f1_eval = MulticlassClassificationEvaluator(labelCol="label", predictionCol="prediction_adjusted", metricName="f1")
@@ -213,26 +232,33 @@ def train_classification(train_df, test_df):
             featuresCol="features",
             labelCol="label",
             predictionCol="prediction",
-            numTrees=30,
-            maxDepth=5,
-            minInstancesPerNode=5,
+            weightCol="class_weight",
+            numTrees=RF_NUM_TREES,
+            maxDepth=RF_MAX_DEPTH,
+            maxBins=RF_MAX_BINS,
+            minInstancesPerNode=RF_MIN_INSTANCES_PER_NODE,
             seed=RANDOM_SEED,
         ),
     }
 
     rows = []
-    n_train = int(train_clf.count())
     n_test = int(test_clf.count())
     for model_name, model in models.items():
         if model is None:
             pred = baseline_pred
             auc = None
+            selected_threshold = None
+            validation_f1 = None
         else:
+            threshold_pipeline = Pipeline(stages=base_feature_stages() + [model]).fit(fit_clf)
+            validation_pred = threshold_pipeline.transform(validation_clf)
+            selected_threshold, validation_f1 = select_probability_threshold(validation_pred, f1_eval)
+
             fitted = Pipeline(stages=base_feature_stages() + [model]).fit(train_clf)
             pred = fitted.transform(test_clf)
             pred = pred.withColumn(
                 "prediction_adjusted",
-                when(positive_probability(col("probability")) >= lit(CLASSIFICATION_PROBABILITY_THRESHOLD), 1.0).otherwise(0.0),
+                when(positive_probability(col("probability")) >= lit(selected_threshold), 1.0).otherwise(0.0),
             )
             auc = float(auc_eval.evaluate(pred))
 
@@ -243,7 +269,12 @@ def train_classification(train_df, test_df):
                 float(f1_eval.evaluate(pred)),
                 auc,
                 float(threshold),
-                float(CLASSIFICATION_PROBABILITY_THRESHOLD) if model_name != "baseline_majority" else None,
+                float(selected_threshold) if selected_threshold is not None else None,
+                float(validation_f1) if validation_f1 is not None else None,
+                float(label_counts.get(0.0, 0)),
+                float(label_counts.get(1.0, 0)),
+                float(class_weights.get(0.0, 1.0)) if model_name != "baseline_majority" else None,
+                float(class_weights.get(1.0, 1.0)) if model_name != "baseline_majority" else None,
                 n_train,
                 n_test,
             )
@@ -256,6 +287,26 @@ def train_classification(train_df, test_df):
         "auc",
         "train_only_high_cost_threshold",
         "probability_threshold",
+        "validation_f1_for_selected_threshold",
+        "train_negative_count",
+        "train_positive_count",
+        "negative_class_weight",
+        "positive_class_weight",
         "n_train",
         "n_test",
     ], rows
+
+
+def select_probability_threshold(pred_df, f1_eval):
+    best_threshold = CLASSIFICATION_THRESHOLD_CANDIDATES[0]
+    best_f1 = -1.0
+    for threshold in CLASSIFICATION_THRESHOLD_CANDIDATES:
+        adjusted = pred_df.withColumn(
+            "prediction_adjusted",
+            when(positive_probability(col("probability")) >= lit(float(threshold)), 1.0).otherwise(0.0),
+        )
+        f1 = float(f1_eval.evaluate(adjusted))
+        if f1 > best_f1:
+            best_f1 = f1
+            best_threshold = float(threshold)
+    return best_threshold, best_f1

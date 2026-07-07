@@ -43,9 +43,9 @@ Target: `weighted_avg_standardized_payment`
 | Model | RMSE | MAE | R2 |
 |---|---:|---:|---:|
 | Baseline mean | 339.6782 | 100.1183 | ~0.0000 |
-| Random Forest no-leak | 239.3041 | 81.2949 | 0.5037 |
+| Random Forest no-leak | 239.7835 | 81.3869 | 0.5017 |
 
-Ket luan: RF no-leak tot hon baseline va dat R2 = 0.5037 tren provider-only dataset. Ket qua nay hop ly hon cho bai hien tai vi khong join them disease/hospital state-level va khong dua cac cot chi phi/proxy chi phi vao feature.
+Ket luan: RF no-leak tot hon baseline va dat R2 = 0.5017 tren provider-only dataset. Ket qua nay hop ly hon cho bai hien tai vi khong join them disease/hospital state-level va khong dua cac cot chi phi/proxy chi phi vao feature.
 
 ## Classification metrics
 
@@ -53,23 +53,51 @@ Label: high-cost theo nguong 75th percentile tinh tren train set.
 
 Nguong train-only: `88.2735`
 
-Nguong xac suat du bao nhom high-cost cua Random Forest: `0.30`
+Du lieu classification bi mat can bang tu nhien vi high-cost la top 25% chi phi cua train set:
+
+| Lop | So dong train | Ty le | Class weight |
+|---|---:|---:|---:|
+| Lower-cost | 136,216 | 74.18% | 0.674 |
+| High-cost | 47,411 | 25.82% | 1.937 |
+
+Pipeline da xu ly bang `weightCol=class_weight` trong `RandomForestClassifier`. Nguong xac suat khong dung co dinh 0.30 nua; nguong duoc chon tren validation split noi bo cua train set.
+
+Nguong xac suat du bao nhom high-cost cua Random Forest: `0.50`
 
 | Model | Accuracy | F1 | AUC |
 |---|---:|---:|---:|
 | Baseline majority | 0.7411 | 0.6309 | N/A |
-| Random Forest no-leak | 0.8511 | 0.8305 | 0.8195 |
+| Random Forest no-leak weighted | 0.7156 | 0.7310 | 0.8075 |
 
-Ket luan: Voi nguong xac suat 0.30, mo hinh thoat khoi majority baseline o ca Accuracy va F1: Accuracy tang tu 0.7411 len 0.8511, F1 tang tu 0.6309 len 0.8305, AUC dat 0.8195.
+Ket luan: Sau khi xu ly mat can bang, Accuracy thap hon majority baseline vi model khong con doan lop da so. Tuy nhien F1 tang tu 0.6309 len 0.7310 va AUC dat 0.8075. Voi bai toan nhan dien high-cost, F1/AUC phu hop hon Accuracy don thuan.
 
 ## Feature importance theo nhom bien
 
 | Nhom bien | Ty trong importance |
 |---|---:|
-| Categorical features | 91.71% |
-| Service features | 8.29% |
+| Categorical features | 92.13% |
+| Service features | 7.87% |
 
 Ket luan: Trong provider-only model, categorical features ve provider_type, place_service va hcpcs_bucket la nguon tin hieu lon nhat. Service features bo sung thong tin ve quy mo va cuong do su dung dich vu. Khong con nhom disease/hospital context trong model moi.
+
+## Encoding va hyperparameters
+
+Categorical features duoc ma hoa bang `StringIndexer` + `OneHotEncoder`, khong dung Target Encoding. `hcpcs_bucket` duoc giam cardinality bang cach giu top 200 HCPCS theo total services, cac ma con lai gom theo 3 ky tu dau.
+
+Cardinality tren Gold ML:
+
+| Feature | Cardinality |
+|---|---:|
+| provider_type | 108 |
+| place_service | 2 |
+| hcpcs_bucket | 870 |
+
+One-Hot Encoding tao sparse vector; Spark luu duoi dang `SparseVector` nen khong tao dense matrix lon. Random Forest dung vector da ma hoa, khong dua bien categorical tho co >32 category truc tiep vao tree.
+
+| Model | numTrees | maxDepth | maxBins | minInstancesPerNode |
+|---|---:|---:|---:|---:|
+| Random Forest Regressor | 30 | 5 | 64 | 5 |
+| Random Forest Classifier | 30 | 5 | 64 | 5 |
 
 ## Dieu chinh phuong phap
 

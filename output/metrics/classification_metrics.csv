@@ -1,3 +1,3 @@
-﻿model,accuracy,f1,auc,train_only_high_cost_threshold,probability_threshold,n_train,n_test
-baseline_majority,0.7410792182865119,0.6308712458433026,,88.27347338928197,,183627,45848
-random_forest,0.85109492235212,0.8304854589290749,0.8194622615659074,88.27347338928197,0.3,183627,45848
+﻿model,accuracy,f1,auc,train_only_high_cost_threshold,probability_threshold,validation_f1_for_selected_threshold,train_negative_count,train_positive_count,negative_class_weight,positive_class_weight,n_train,n_test
+baseline_majority,0.7410792182865119,0.6308712458433026,,88.27347338928197,,,136216.0,47411.0,,,183627,45848
+random_forest,0.7155819228755889,0.731028054904726,0.8074517830964592,88.27347338928197,0.5,0.7142705386976533,136216.0,47411.0,0.6740287484583309,1.9365442618801545,183627,45848

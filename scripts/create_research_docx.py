@@ -13,11 +13,12 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = ROOT / "src"
 sys.path.insert(0, str(SRC_DIR))
 
-from config import GOLD_DIR, OUTPUT_DIR, TARGET_COL  # noqa: E402
+from config import CATEGORICAL_FEATURES, GOLD_DIR, OUTPUT_DIR, TARGET_COL, TOP_HCPCS_N  # noqa: E402
 from spark_utils import create_spark  # noqa: E402
 
 
 DOCX_OUT = ROOT / "Bao_cao_nghien_cuu_Medicare_Provider.docx"
+DOCX_FALLBACK = ROOT / "Bao_cao_nghien_cuu_Medicare_Provider_updated.docx"
 CHART_DIR = OUTPUT_DIR / "docx_charts"
 
 EMU_PER_INCH = 914400
@@ -168,9 +169,11 @@ def collect_descriptive_data():
             (row["state"], float(row["services_per_provider"]))
             for row in dashboard.orderBy(col("services_per_provider").desc()).limit(10).collect()
         ]
-        ml_rows = spark.read.parquet(str(GOLD_DIR / "provider_service_cost_ml")).count()
+        ml_df = spark.read.parquet(str(GOLD_DIR / "provider_service_cost_ml"))
+        ml_rows = ml_df.count()
         dash_rows = dashboard.count()
-        return top_cost, top_services, top_spp, ml_rows, dash_rows
+        cardinality = {feature: ml_df.select(feature).distinct().count() for feature in CATEGORICAL_FEATURES}
+        return top_cost, top_services, top_spp, ml_rows, dash_rows, cardinality
     finally:
         spark.stop()
 
@@ -180,7 +183,7 @@ def create_charts():
     regression = read_csv(OUTPUT_DIR / "metrics" / "regression_metrics.csv")
     classification = read_csv(OUTPUT_DIR / "metrics" / "classification_metrics.csv")
     importance = read_csv(OUTPUT_DIR / "metrics" / "feature_importance_groups.csv")
-    top_cost, top_services, top_spp, ml_rows, dash_rows = collect_descriptive_data()
+    top_cost, top_services, top_spp, ml_rows, dash_rows, cardinality = collect_descriptive_data()
 
     reg_labels = ["Baseline", "Random Forest"]
     reg_rmse = [float(regression[0]["rmse"]), float(regression[1]["rmse"])]
@@ -248,6 +251,7 @@ def create_charts():
         "top_spp": top_spp,
         "ml_rows": ml_rows,
         "dash_rows": dash_rows,
+        "cardinality": cardinality,
         "charts": [
             ("Biểu đồ 1. So sánh regression metrics", CHART_DIR / "regression_metrics.png"),
             ("Biểu đồ 2. So sánh classification metrics", CHART_DIR / "classification_metrics.png"),
@@ -327,8 +331,24 @@ def build_document_xml(data, image_rels):
     regression = data["regression"]
     classification = data["classification"]
     importance = data["importance"]
+    cardinality = data["cardinality"]
     clf_threshold = classification[1]["probability_threshold"]
+    validation_f1 = classification[1].get("validation_f1_for_selected_threshold", "")
     high_cost_threshold = classification[1]["train_only_high_cost_threshold"]
+    negative_count = float(classification[1]["train_negative_count"])
+    positive_count = float(classification[1]["train_positive_count"])
+    negative_weight = classification[1]["negative_class_weight"]
+    positive_weight = classification[1]["positive_class_weight"]
+    rf_acc = float(classification[1]["accuracy"])
+    rf_f1 = float(classification[1]["f1"])
+    rf_auc = float(classification[1]["auc"])
+    base_acc = float(classification[0]["accuracy"])
+    base_f1 = float(classification[0]["f1"])
+    rf_r2 = float(regression[1]["r2"])
+    rf_rmse = float(regression[1]["rmse"])
+    rf_mae = float(regression[1]["mae"])
+    imp_top = importance[0]
+    imp_second = importance[1]
 
     parts = [
         f'<w:document {DOC_NS}><w:body>',
@@ -354,9 +374,10 @@ def build_document_xml(data, image_rels):
         heading("5. Công thức toán sử dụng trong bài", 1),
         paragraph("Target regression: weighted_avg_standardized_payment"),
         paragraph("y_g = Σ(Avg_Mdcr_Stdzd_Amt_i × Tot_Srvcs_i) / Σ(Tot_Srvcs_i)"),
-        paragraph("Trong đó g là provider-service group; trọng số là Tot_Srvcs để chi phí trung bình phản ánh quy mô sử dụng dịch vụ."),
+        paragraph("Trong đó g là provider-service group sau khi aggregate theo state + provider_type + place_service + hcpcs_bucket. Chỉ số i đại diện cho từng dòng dịch vụ gốc thuộc group g trong provider.csv, thường tương ứng một quan sát provider/HCPCS/place-of-service trước khi tổng hợp. Tot_Srvcs_i là số lượt dịch vụ của dòng i và được dùng làm trọng số để chi phí trung bình phản ánh quy mô sử dụng dịch vụ."),
         paragraph("High-cost label cho classification: label_g = 1 nếu y_g ≥ Q0.75(y_train), ngược lại label_g = 0."),
-        paragraph(f"Ngưỡng high-cost được tính chỉ trên train set: {fmt(high_cost_threshold, 4)}. Probability threshold của Random Forest classification: {fmt(clf_threshold, 2)}."),
+        paragraph(f"Ngưỡng high-cost được tính chỉ trên train set: {fmt(high_cost_threshold, 4)}. Probability threshold của Random Forest classification được chọn trên validation split nội bộ của train set: {fmt(clf_threshold, 2)}; validation F1 tại ngưỡng này là {fmt(validation_f1, 3)}."),
+        paragraph("Class weight cho dữ liệu mất cân bằng: w_c = N / (K × n_c), trong đó N là số dòng train, K là số lớp và n_c là số dòng của lớp c. Weight này được truyền vào RandomForestClassifier bằng tham số weightCol='class_weight'."),
         paragraph("Regression metrics: RMSE = sqrt(mean((y - y_hat)^2)); MAE = mean(|y - y_hat|); R² = 1 - SSE/SST."),
         paragraph("Classification metrics: Accuracy = (TP + TN) / N; F1 = 2 × Precision × Recall / (Precision + Recall); AUC đo khả năng tách lớp theo xác suất dự báo."),
         heading("6. Nền tảng công nghệ", 1),
@@ -375,6 +396,17 @@ def build_document_xml(data, image_rels):
         bullet("Gold ML: aggregate theo state + provider_type + place_service + hcpcs_bucket."),
         bullet("Modeling: train/test split 80/20, baseline mean/majority và Random Forest."),
         bullet("Evaluation: lưu regression metrics, classification metrics và feature importance groups."),
+        heading("7.1 Mã hóa categorical features và xử lý high cardinality", 2),
+        paragraph("Spark MLlib yêu cầu input của model ở dạng số. Vì vậy các categorical features không được đưa trực tiếp vào Random Forest dưới dạng chuỗi."),
+        paragraph("Pipeline đang dùng StringIndexer kết hợp OneHotEncoder, không dùng Target Encoding. StringIndexer chuyển mỗi category thành chỉ số số học ổn định theo train data; OneHotEncoder chuyển chỉ số này thành sparse vector nhị phân. Các vector này được ghép với numeric features bằng VectorAssembler rồi scale bằng StandardScaler."),
+        table([
+            ["Categorical feature", "Cardinality sau xử lý"],
+            ["provider_type", str(cardinality.get("provider_type", ""))],
+            ["place_service", str(cardinality.get("place_service", ""))],
+            ["hcpcs_bucket", str(cardinality.get("hcpcs_bucket", ""))],
+        ]),
+        paragraph(f"Để giảm high cardinality, pipeline chỉ giữ nguyên top {TOP_HCPCS_N} HCPCS code có tổng services cao nhất; các HCPCS còn lại được gom theo 3 ký tự đầu thành hcpcs_bucket. Vì dùng One-Hot Encoding nên dữ liệu có thể sparse, nhưng Spark lưu vector dưới dạng SparseVector thay vì dense matrix, giúp tránh bùng nổ bộ nhớ ở mức thực nghiệm hiện tại."),
+        paragraph("Với cây quyết định trong Spark, maxBins đặc biệt quan trọng nếu đưa categorical feature thô có nhiều category trực tiếp vào tree. Trong pipeline này, categorical features đã được One-Hot Encoding thành nhiều binary indicators nên không còn một biến nominal duy nhất có >32 giá trị đi thẳng vào tree. Dù vậy, Random Forest vẫn được cấu hình maxBins=64 để rõ ràng và ổn định hơn mặc định."),
         heading("8. Mô tả dữ liệu", 1),
         table([
             ["Dataset", "Phạm vi sử dụng", "Mô tả"],
@@ -384,13 +416,21 @@ def build_document_xml(data, image_rels):
             ["Disease/Hospital", "Không dùng trong model cuối", "Đã đánh giá nhưng loại khỏi pipeline chính vì khác cấp chi tiết và không cải thiện kết quả"],
         ]),
         heading("9. Kết quả", 1),
+        heading("9.0 Xử lý mất cân bằng dữ liệu", 2),
+        paragraph("Bài toán classification có mất cân bằng tự nhiên vì high-cost được định nghĩa là top 25% chi phí của train set. Trên train set sau khi gắn label, lớp lower-cost có 136,216 dòng và lớp high-cost có 47,411 dòng."),
+        table([
+            ["Lớp", "Số dòng train", "Tỷ lệ", "Class weight"],
+            ["Lower-cost (label 0)", f"{negative_count:,.0f}", f"{negative_count / (negative_count + positive_count) * 100:.2f}%", fmt(negative_weight, 3)],
+            ["High-cost (label 1)", f"{positive_count:,.0f}", f"{positive_count / (negative_count + positive_count) * 100:.2f}%", fmt(positive_weight, 3)],
+        ]),
+        paragraph("Pipeline xử lý mất cân bằng bằng hai bước: (1) dùng class_weight khi train Random Forest classification để tăng trọng số lỗi của lớp high-cost; (2) chọn probability threshold trên validation split nội bộ của train set thay vì cố định 0.50 hoặc chọn trực tiếp trên test set."),
         heading("9.1 Regression", 2),
         table([
             ["Model", "RMSE", "MAE", "R²", "Train", "Test"],
             ["Baseline mean", fmt(regression[0]["rmse"], 2), fmt(regression[0]["mae"], 2), "~0.00", regression[0]["n_train"], regression[0]["n_test"]],
             ["Random Forest", fmt(regression[1]["rmse"], 2), fmt(regression[1]["mae"], 2), fmt(regression[1]["r2"], 3), regression[1]["n_train"], regression[1]["n_test"]],
         ]),
-        paragraph("Random Forest giảm RMSE từ 339.68 xuống 239.30 và đạt R² = 0.504. Điều này cho thấy provider-only features đủ tạo tín hiệu dự báo tốt hơn baseline mean."),
+        paragraph(f"Random Forest giảm RMSE từ 339.68 xuống {rf_rmse:.2f}, MAE còn {rf_mae:.2f} và đạt R² = {rf_r2:.3f}. Điều này cho thấy provider-only features đủ tạo tín hiệu dự báo tốt hơn baseline mean."),
         image_paragraph(image_rels["regression_metrics.png"], 1, "Biểu đồ 1. So sánh RMSE và MAE giữa baseline và Random Forest"),
         heading("9.2 Classification", 2),
         table([
@@ -398,25 +438,32 @@ def build_document_xml(data, image_rels):
             ["Baseline majority", fmt(classification[0]["accuracy"], 3), fmt(classification[0]["f1"], 3), "N/A", fmt(classification[0]["train_only_high_cost_threshold"], 4), "N/A"],
             ["Random Forest", fmt(classification[1]["accuracy"], 3), fmt(classification[1]["f1"], 3), fmt(classification[1]["auc"], 3), fmt(classification[1]["train_only_high_cost_threshold"], 4), fmt(classification[1]["probability_threshold"], 2)],
         ]),
-        paragraph("Sau threshold tuning ở 0.30, Random Forest đạt Accuracy = 0.851, F1 = 0.830 và AUC = 0.819, vượt baseline majority ở cả Accuracy và F1."),
+        paragraph(f"Sau khi thêm class weight và chọn threshold trên validation split, Random Forest đạt Accuracy = {rf_acc:.3f}, F1 = {rf_f1:.3f} và AUC = {rf_auc:.3f}. Accuracy thấp hơn baseline majority ({base_acc:.3f}) vì model không còn chỉ ưu tiên lớp đa số, nhưng F1 tăng rõ từ {base_f1:.3f} lên {rf_f1:.3f}. Với bài toán high-cost, F1 và AUC có ý nghĩa hơn Accuracy đơn thuần."),
         image_paragraph(image_rels["classification_metrics.png"], 2, "Biểu đồ 2. Classification metrics sau threshold tuning"),
         heading("9.3 Feature Importance", 2),
         table([
             ["Feature group", "Importance"],
             *[[row["feature_group"], pct(row["importance_pct"])] for row in importance],
         ]),
-        paragraph("Categorical features đóng góp 91.71%, Service features đóng góp 8.29%. Kết quả này cho thấy loại provider, nơi cung cấp dịch vụ và HCPCS bucket là tín hiệu chính trong dự báo chi phí."),
+        paragraph(f"{imp_top['feature_group']} đóng góp {pct(imp_top['importance_pct'])}, {imp_second['feature_group']} đóng góp {pct(imp_second['importance_pct'])}. Kết quả này cho thấy loại provider, nơi cung cấp dịch vụ và HCPCS bucket là tín hiệu chính trong dự báo chi phí."),
         image_paragraph(image_rels["feature_importance.png"], 3, "Biểu đồ 3. Feature Importance theo nhóm feature"),
         heading("9.4 Descriptive Analytics", 2),
         image_paragraph(image_rels["top_cost_area.png"], 4, "Biểu đồ 4. Top khu vực theo weighted average standardized payment"),
         image_paragraph(image_rels["top_total_services.png"], 5, "Biểu đồ 5. Top khu vực theo total services"),
         image_paragraph(image_rels["top_services_per_provider.png"], 6, "Biểu đồ 6. Top khu vực theo services per provider"),
         paragraph("Các biểu đồ mô tả được xuất trực tiếp từ Gold Dashboard sau khi pipeline provider-only chạy trên máy. Chi phí trung bình cao không đồng nghĩa với total services cao; vì vậy phần ML cần giữ cấu trúc provider-service group thay vì chỉ phân tích ở cấp state."),
+        heading("9.5 Hyperparameters cốt lõi", 2),
+        table([
+            ["Model", "numTrees", "maxDepth", "maxBins", "minInstancesPerNode", "Ghi chú"],
+            ["Random Forest Regressor", "30", "5", "64", "5", "seed=42; dùng features đã loại leakage"],
+            ["Random Forest Classifier", "30", "5", "64", "5", "weightCol=class_weight; threshold chọn trên validation split"],
+        ]),
+        paragraph("Các hyperparameters được giữ tương đối bảo thủ để giảm rủi ro overfitting. maxDepth=5 giới hạn độ phức tạp từng cây; minInstancesPerNode=5 tránh split quá nhỏ; maxBins=64 cao hơn mặc định 32 để tăng độ ổn định khi xử lý feature đã mã hóa."),
         heading("10. Kết luận & hướng phát triển", 1),
         paragraph("Bài nghiên cứu sau khi điều chỉnh đã chuyển từ hướng join 3 nguồn sang provider-only. Đây là lựa chọn đúng hơn với kết quả chạy lại vì dữ liệu provider có cùng mức chi tiết với target, trong khi Disease/Hospital là state-level context và không cải thiện model khi join xuống provider-service group."),
         bullet("Pipeline PySpark xử lý được provider.csv 3.25GB trên máy cá nhân theo mô hình Bronze - Silver - Gold."),
         bullet("Gold ML đạt 229,475 dòng, đủ lớn hơn nhiều so với cách gom về 50 bang."),
-        bullet("Random Forest regression và classification đều vượt baseline."),
+        bullet("Random Forest regression vượt baseline mean; classification sau xử lý mất cân bằng cải thiện F1 và AUC so với majority baseline, dù Accuracy không còn là chỉ số chính."),
         bullet("Feature Importance cho thấy categorical features là nguồn tín hiệu chính."),
         paragraph("Hướng phát triển: kiểm định bằng repeated split/cross-validation, thử model theo từng nhóm HCPCS, bổ sung dữ liệu ngoài chỉ khi có khóa join cùng cấp hoặc thiết kế feature rõ ràng, và deploy pipeline PySpark lên AWS EMR/Databricks để xử lý Medicare Provider nhiều năm ở quy mô hàng trăm GB/TB mà không cần viết lại logic."),
         '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="900" w:right="900" w:bottom="900" w:left="900" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr>',
@@ -467,7 +514,14 @@ def write_docx(data):
 <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
 </Types>"""
 
-    with zipfile.ZipFile(DOCX_OUT, "w", compression=zipfile.ZIP_DEFLATED) as docx:
+    output_path = DOCX_OUT
+    try:
+        docx = zipfile.ZipFile(output_path, "w", compression=zipfile.ZIP_DEFLATED)
+    except PermissionError:
+        output_path = DOCX_FALLBACK
+        docx = zipfile.ZipFile(output_path, "w", compression=zipfile.ZIP_DEFLATED)
+
+    with docx:
         docx.writestr("[Content_Types].xml", content_types)
         docx.writestr("_rels/.rels", root_rels)
         docx.writestr("word/document.xml", document_xml)
@@ -475,12 +529,13 @@ def write_docx(data):
         docx.writestr("word/_rels/document.xml.rels", document_rels)
         for image_name, image_path in charts.items():
             docx.write(image_path, f"word/media/{image_name}")
+    return output_path
 
 
 def main():
     data = create_charts()
-    write_docx(data)
-    print(f"Created {DOCX_OUT}")
+    output_path = write_docx(data)
+    print(f"Created {output_path}")
 
 
 if __name__ == "__main__":

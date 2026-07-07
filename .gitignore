@@ -11,6 +11,7 @@ warehouse/
 output/models/
 output/**/*.parquet
 output/**/*.crc
+output/docx_charts/
 
 # Keep small result metrics
 !output/

@@ -1,5 +1,24 @@
-# Colab/PySpark pipeline corrected for leakage and join logic.
-# This script can replace the ETL/ML section of Bigdata_Healthcare.ipynb.
+"""
+Provider-only Medicare pipeline entrypoint.
+
+The research method was updated on 2026-07-07: Disease/Hospital joins are not
+used in the final experiment because they do not improve the model and they
+introduce state-level context into provider-service rows. The maintained code is
+now in `src/run_pipeline.py`.
+
+Run locally:
+    python src/run_pipeline.py --stage all
+
+This legacy Colab export is intentionally stopped here to avoid accidentally
+running the old three-source join workflow below.
+"""
+
+raise SystemExit(
+    "This legacy script is superseded. Run provider-only pipeline: "
+    "python src/run_pipeline.py --stage all"
+)
+
+# Legacy content kept below only as historical reference.
 
 import os
 import glob

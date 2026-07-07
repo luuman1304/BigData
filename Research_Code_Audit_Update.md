@@ -1,5 +1,7 @@
 # Danh gia va cap nhat nghien cuu Medicare Big Data
 
+> Cap nhat ngay 2026-07-07: Phuong an cuoi cung cua bai da chuyen sang provider-only. Disease/Hospital khong con duoc join vao pipeline chinh vi khac muc chi tiet voi provider-service group, khong cai thien ket qua model va co nguy co lap context theo state. Tai lieu ben duoi la audit lich su cho phien ban tich hop 3 nguon, khong phai ket qua cuoi cung.
+
 ## Ket luan ngan
 
 Notebook hien tai co the tao ket qua dep gia do leakage va do don vi phan tich qua nho. Cac so lieu trong slide/PDF nhu Random Forest `R2 = 0.89`, classification `Accuracy = 92%`, `AUC = 0.94` khong nen giu nguyen neu chua chay lai pipeline da loai leakage.
@@ -148,4 +150,3 @@ Khong ket luan "mo hinh bi chi phoi boi bien chi phi truc tiep" nhu la insight t
 Sua ket qua thanh dang can trong:
 
 "Pipeline da tich hop 3 nguon du lieu thanh Gold Layer cap bang. Sau khi loai leakage, mo hinh ML duoc dung nhu cong cu minh hoa kha nang du bao cap bang; ket qua can duoc bao cao bang cross-validation/repeated split va khong dien giai nhu bang chung nhan qua."
-

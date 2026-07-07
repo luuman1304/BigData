@@ -8,8 +8,6 @@ OUTPUT_DIR = ROOT_DIR / "output"
 MODEL_DIR = OUTPUT_DIR / "models"
 
 PROVIDER_CSV = DATA_DIR / "provider.csv"
-DISEASE_CSV = DATA_DIR / "disease.csv"
-HOSPITAL_CSV = DATA_DIR / "hospital.csv"
 
 SILVER_DIR = WAREHOUSE_DIR / "silver"
 GOLD_DIR = WAREHOUSE_DIR / "gold"
@@ -61,17 +59,8 @@ NO_LEAK_NUMERIC_FEATURES = [
     "total_bene_day_services",
     "avg_benes_per_line",
     "services_per_provider",
-    "avg_prevalence",
-    "num_conditions",
-    "avg_readmission_rate",
-    "avg_er_visits",
-    "num_hospitals",
-    "avg_hospital_rating",
-    "emergency_service_ratio",
-    "avg_mort_count",
-    "avg_safety_count",
-    "avg_readm_count",
-    "avg_pt_exp_count",
+    "avg_services_per_line",
+    "drug_service_ratio",
 ]
 
 CATEGORICAL_FEATURES = [

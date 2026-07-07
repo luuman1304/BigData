@@ -424,4 +424,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(
+        "PDF generator is superseded by the provider-only presentation workflow. "
+        "Use scripts/create_research_pptx.py and RUN_RESULTS.md for the current method."
+    )

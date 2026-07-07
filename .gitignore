@@ -25,6 +25,7 @@ tools/
 
 # Keep final presentation only
 *.pptx
+!XÂY DỰNG NỀN TẢNG BIG DATA  TÍCH HỢP ĐA NGUỒN CHO  DỰ BÁO CHI PHÍ MEDICARE HOA KỲ (4) (2).pptx
 !*_presentation.pptx
 *.backup_original.pdf
 *_updated.pptx

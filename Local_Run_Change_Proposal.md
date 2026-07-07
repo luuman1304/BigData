@@ -1,5 +1,7 @@
 # Bang de xuat thay doi de chay lai bai Medicare Big Data tren may local
 
+> Cap nhat ngay 2026-07-07: De xuat cuoi cung da doi sang provider-only. Pipeline hien tai chi dung `provider.csv`, khong join Disease/Hospital vao model vi khac cap chi tiet va khong cai thien ket qua. Noi dung ben duoi la de xuat lich su truoc khi chay lai provider-only.
+
 ## Dinh huong chinh
 
 Khong nen gom toan bo du lieu ve 50 bang/51 khu vuc roi moi train ML, vi khi do tap hoc may chi con khoang 51 dong, rat de tao ket qua overfit/dao dong va khong dai dien cho bai toan Big Data. Nen giu muc tieu bai lam la tich hop da nguon va du bao chi phi Medicare, nhung doi don vi ML sang cap chi tiet hon.
@@ -132,4 +134,3 @@ python src\run_pipeline.py
 | Machine Learning | "No-leak feature set; loai bo bien chi phi Medicare truc tiep/proxy" |
 | Evaluation | Bao cao baseline + repeated split/cross-validation; khong dung metric tu pipeline cu |
 | Limitation | Disease/hospital chi co muc state nen la bien ngu canh, khong phai thong tin rieng cua tung provider |
-

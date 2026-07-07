@@ -32,7 +32,7 @@ def main():
             build_gold(spark)
 
         if args.stage in ("all", "train"):
-            print("Training no-leak ML models...")
+            print("Training provider-only no-leak ML models...")
             from train_models import train_models
 
             train_models(spark)

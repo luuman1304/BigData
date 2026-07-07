@@ -29,9 +29,9 @@ SERVICE_NUMERIC_FEATURES = {
     "total_bene_day_services",
     "avg_benes_per_line",
     "services_per_provider",
+    "avg_services_per_line",
+    "drug_service_ratio",
 }
-
-STATE_CONTEXT_FEATURES = set(NO_LEAK_NUMERIC_FEATURES) - SERVICE_NUMERIC_FEATURES
 
 
 def train_models(spark) -> None:
@@ -171,21 +171,18 @@ def grouped_feature_importance(fitted_pipeline):
 
     numeric_count = len(NO_LEAK_NUMERIC_FEATURES)
     groups = {
-        "Nhóm dịch vụ": 0.0,
-        "Nhóm bối cảnh y tế bang": 0.0,
-        "Nhóm phân loại": 0.0,
+        "Service features": 0.0,
+        "Categorical features": 0.0,
     }
 
     for idx, feature_name in enumerate(NO_LEAK_NUMERIC_FEATURES):
         if feature_name in SERVICE_NUMERIC_FEATURES:
-            groups["Nhóm dịch vụ"] += float(importances[idx])
-        elif feature_name in STATE_CONTEXT_FEATURES:
-            groups["Nhóm bối cảnh y tế bang"] += float(importances[idx])
+            groups["Service features"] += float(importances[idx])
 
     start = numeric_count
     for size in encoder_model.categorySizes:
         end = min(start + int(size), len(importances))
-        groups["Nhóm phân loại"] += float(importances[start:end].sum())
+        groups["Categorical features"] += float(importances[start:end].sum())
         start = end
         if start >= len(importances):
             break

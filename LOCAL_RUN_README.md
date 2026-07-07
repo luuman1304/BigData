@@ -48,12 +48,11 @@ python src\run_pipeline.py --stage train
 
 ```text
 warehouse\silver\provider
-warehouse\silver\disease
-warehouse\silver\hospital
 warehouse\gold\provider_service_cost_ml
-warehouse\gold\healthcare_state_dashboard
+warehouse\gold\provider_state_dashboard
 output\metrics\regression_metrics
 output\metrics\classification_metrics
+output\metrics\feature_importance_groups
 output\models\rf_regression_no_leak
 ```
 
@@ -61,7 +60,9 @@ Ket qua lan chay gan nhat duoc ghi o [RUN_RESULTS.md](RUN_RESULTS.md).
 
 ## Thay doi phuong phap
 
-Pipeline nay khong train ML tren 50 bang/51 khu vuc. State-level chi dung cho dashboard va descriptive analytics.
+Pipeline nay chi su dung `provider.csv`. Disease/Hospital khong con nam trong pipeline chinh vi join theo state khong cai thien ket qua va co nguy co lap context sai cap chi tiet.
+
+Pipeline khong train ML tren 50 bang/51 khu vuc. State-level chi dung cho dashboard va descriptive analytics.
 
 Tap ML chinh la `provider_service_cost_ml`, gom theo:
 
@@ -79,5 +80,4 @@ Feature leakage da bi loai khoi model:
 
 - `weighted_avg_medicare_payment_desc_only`
 - `weighted_avg_medicare_allowed_desc_only`
-- `avg_std_payment_pc_desc_only`
-- `avg_payment_pc_desc_only`
+- `weighted_avg_submitted_charge_desc_only`
